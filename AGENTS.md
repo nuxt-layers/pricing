@@ -1,0 +1,12 @@
+# Machine-assisted development instructions
+
+Retrieve and apply the current accepted architecture instructions, development protocol and applicable accepted decisions and standards (entries *Architecture instructions*, *Development protocol* and the decision rows in [RESOURCES.md](RESOURCES.md)). Use the approved conceptual design and this repository's [CONTRACT.md](CONTRACT.md) to establish ownership, scope and interfaces. Consume other artefacts only through their published public contracts.
+
+Work within the authorised scope; preserve unrelated work and report evidence, limitations and material decisions in the owning pull request. Do not execute tests or builds, merge protected branches, or change accepted architecture without explicit authorisation. Do not invent missing contracts or claim unverified functionality. Keep repository-specific instructions limited to genuine local requirements.
+
+## Repository-specific requirements
+
+Pricing is the Domain authority for deterministic commercial prices, revisioned books, promotions and their budgets, seller tax schedules, quotes, rating decisions and historical evidence. It does not own product identity, membership, capacity, commercial acceptance, charging, payments or legal interpretation. Apply the conceptual record and root public contract; reconcile any inconsistency at its owner. Preserve the published UUID Generator and Subscription facets. Keep the core framework-independent; Nuxt presentation is optional and never computes prices locally.
+
+The repository currently contains target documentation only. Subsequent implementation must supply the public typed service, closed schemas, qualified provider bindings, owned migrations, declarative permissions, settings, errors, events and resources. Do not implement unresolved provider behaviour by guessing. Use exact decimal arithmetic, immutable revision and quote snapshots, transactional budget accounting, current scope/authority checks and safe evidence. No direct access to another owner's store. Resolve infrastructure using the canonical catalogue and toolchain using Development Tools. Keep independent composition within 50 lines. Apply G2 implementation, G3 independent and G4 integrated acceptance, including A01–A17 of the contract; no tests, build or CI without owner authorisation. Prepare an actual storage register and threat model when implementation identifies concrete stores.
+
