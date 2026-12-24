@@ -8,7 +8,7 @@
 | Status | Proposed target contract. Repository has no implementation, package manifest, release or acceptance evidence. |
 | Authority | [Pricing conceptual design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/pricing/capability-record.md); governing architecture in [RESOURCES.md](RESOURCES.md). |
 
-The contract is self-contained for Pricing-owned operations. Sections 1–7 state the approved operating guarantees and acceptance conditions; §§8–10 specify the target interfaces, transport and dependencies. Existing published facets at the end are preserved for compatibility. Provider projections marked unresolved are requirements, not invented provider exports. The exact target interface refinements in this PR are proposed for owner acceptance, not a change to the approved business rules.
+The contract is self-contained for Pricing-owned operations. Sections 1–7 state the approved operating guarantees and acceptance conditions; §§8–10 specify the target interfaces, transport and dependencies. Existing published facets at the end are preserved for compatibility. Owner-side candidate projections and their precise review revisions are identified in §9; they are target requirements, not implemented provider exports. The exact target interface refinements in this PR are proposed for owner acceptance, not a change to the approved business rules.
 
 ## 1. Purpose and ownership
 
@@ -160,7 +160,7 @@ A calculation uses one currency. Native multi-currency trading uses a book per c
 
 A promotion revision states scope (offers, books, markets, channels, audience), window, benefit, conditions, stacking, priority and limits. Benefits are limited to percentage off, amount off, fixed unit price, buy-N-get-M free or discounted, and waiving a named fee. Conditions are limited to minimum quantity, minimum subtotal, required offers, first use per subject and coupon code.
 
-Activation is automatic, by a public code, or by issued codes with a use limit each. Issued codes are random with at least 100 bits of entropy and are stored only as digests with a short hint. They are returned in the issuing response and nowhere else; repeating the request returns the receipt without them, so a lost batch is revoked and reissued. Published shared codes are not secrets and need usage limits.
+Activation is automatic, by a public code, or by issued codes with a use limit each. Issued codes are random with at least 100 bits of entropy and are stored only as digests with a short hint. For v1 use the existing UUID Generator generateUuid(4) contract (122 independent secure random bits; canonical lowercase hyphenated text), never v7, a digest-derived code or a fallback. Code values are secret and distinct from public record identifiers. Verify variant/version, byte/text agreement and atomic digest uniqueness before issuance; bound collision retries and refuse the whole affected batch on exhaustion or generator failure. They are returned in the issuing response and nowhere else; repeating the request returns the receipt without them, so a lost batch is revoked and reissued. Published shared codes are not secrets and need usage limits.
 
 Limits may cap total redemptions, redemptions per subject and total discount value per currency. A per-subject limit needs a trusted subject reference; without one the promotion does not apply. A promotion is `scheduled`, `active`, `paused`, `ended` or `exhausted`. Pausing or ending stops new holds but honours existing ones.
 
@@ -331,7 +331,7 @@ Paths are relative to `/api/pricing/v1`. Permissions omit the `pricing.` prefix.
 | withdrawQuote | POST /quotes/:id/withdrawal | quotes:withdraw | reason → state |
 | reserveRedemption; getReservation; listReservations | POST /reservations; GET /reservations/:id; GET /reservations | reservations:manage; reads reservations:view | promotion or code, subject, quantity, value → hold |
 | markCommitting; releaseReservation | POST /reservations/:id/committing; …/release | reservations:manage | consumer and commitment references → state |
-| confirmRedemption; reverseRedemption | POST /reservations/:id/redemption; …/reversal | reservations:confirm | completion or cancellation evidence → state |
+| confirmRedemption; reverseRedemption | POST /reservations/:id/redemption; …/reversal | reservations:confirm for human decision; reservations:record_outcome for qualified service outcome intake | completion or cancellation evidence → state |
 | getPriceHistory; getPriorPrice | GET /history; GET /prior-prices | advertised-prices:view and price-books:view | offer, context, asAt, knownAt or window → evidence and coverage |
 | recordAdvertisement | POST /advertisements | advertised-prices:record | observation → record |
 | getEvidence | GET /evidence/:resultId | evidence:view | → full rule trace and source facts |
@@ -399,7 +399,8 @@ All are prefixed `pricing.`, scoped to the owning group unless stated, and decla
 | prices:calculate, :simulate | Calculate and record decisions; test drafts with trace | low, medium |
 | quotes:issue, :issue_firm, :issue_bespoke | Issue the three kinds | medium, medium, high |
 | quotes:view, :view_own, :withdraw | Read scoped or own quotes; withdraw | medium, low, high |
-| reservations:view, :manage, :confirm | Read, hold and release; record redemption or reversal | low, medium, high |
+| reservations:view, :manage, :confirm | Read, hold and release; discretionary redemption/reversal decisions by humans | low, medium, high |
+| reservations:record_outcome | Bound service only: apply already-established, independently verified completion/cancellation evidence for one reservation; no discretionary decision | medium |
 | advertised-prices:view, :record | Read history; record observations | medium, medium |
 | evidence:view | Read full traces and source facts | high |
 | exchange:import, :export | Import; export | high, high |
@@ -411,7 +412,7 @@ All are prefixed `pricing.`, scoped to the owning group unless stated, and decla
 
 Permissions are not fixed roles; the organisation assigns them. Typical bundles are catalogue price editor, approver, sales quoter, promotions manager, finance reader, operator and consuming service. Only `quotes:view_own` is self-scoped; only public price queries are guest-eligible. Delegation follows Authorisation rules and never crosses tenants. Service identities receive only the operations and seller scopes they need and cannot approve prices or represent a buyer's consent.
 
-High-risk actions need the Authorisation assurance floor (AAL2 or stronger); critical actions need phishing-resistant authentication within 900 seconds. Authority is rechecked when a job runs and at download. Losing membership or a share ends access at the next decision.
+High-risk actions need the Authorisation assurance floor (AAL2 or stronger); critical actions need phishing-resistant authentication within 900 seconds. Service identities have null human AAL and cannot satisfy either floor. The distinct medium-risk reservations:record_outcome permission is service-only, bound to the verified commitment authority, tenant, owner group, reservation, audience and exact operation. It may record an already-established authorised commercial outcome, including late evidence where the existing capacity rules permit it; it cannot approve a purchase, decide or waive reversal policy, alter capacity or pricing rules, resolve exceptions discretionarily, or act without positive, current independent completion/cancellation evidence. Human confirm/reverse remains high-risk and unchanged. If any human decision or stronger policy is required, hold until that actual authority is established. The typed and HTTP confirmRedemption/reverseRedemption operations select the actor-appropriate permission server-side; callers may not select it. Authority is rechecked when a job runs and at download. Losing membership or a share ends access at the next decision.
 
 ### 4.2 Disclosure, privacy and security
 
@@ -772,7 +773,7 @@ export type Code = {id:Id; batchId:Id; hint:string; useLimit:number; used:number
   expiresAt?:Instant; state:'active'|'revoked'|'expired'|'exhausted'}
 export type CodeBatch = {batchId:Id; count:number; issued?:readonly {id:Id; code:string}[]}
 export type FactKind = 'tariff'|'eligibility'|'tax'|'rate'|'component'|'completion'
-export type FactData = {kind:'eligibility'; eligibilityKind:string; eligible:boolean; allowance?:Decimal}
+export type FactData = {kind:'eligibility'; eligibilityKind:string; eligible:boolean; allowance?:Decimal; allowanceUnit?:string}
   | {kind:'tax'; lineId:string; treatment:TaxRow['treatment']; rate?:Decimal; amount?:Money}
   | {kind:'rate'; from:Currency; to:Currency; rate:Decimal}
   | {kind:'component'; lineId:string; amount:Money; label:string}
@@ -800,13 +801,16 @@ export type CalculationResult = {seller:Ref; currency:Currency; pricingInstant:I
   lines:readonly LineOutcome[]; totals:{net:Money; tax:Money|null; gross:Money|null}|null;
   revisions:readonly Ref[]; rejectedPromotions:readonly {reference?:Ref; reason:string}[];
   certainty:'complete'|'partial'|'unavailable'; reasons:readonly string[];
-  engineVersion:string; pinnedHistoric:boolean; subjectToAvailability:boolean}
-export type Decision = Meta & {calculation:CalculationResult; consumer:Ref; digest:string}
+  engineVersion:string; pinnedHistoric:boolean; subjectToAvailability:boolean;
+  commercial:CommercialPricingFacetV1.CommercialCalculation}
+export type Decision = Meta & {calculation:CalculationResult; consumer:Ref; digest:string;
+  commercial:CommercialPricingFacetV1.CommercialDecision}
 export type Quote = Meta & {number:string; kind:'indicative'|'firm';
   state:'held'|'indicative'|'firm'|'expired'|'superseded'|'withdrawn';
   buyer?:Ref; consumer?:Ref; agreement?:Ref; sourceOwners:readonly Scope[];
   calculation:CalculationResult|null; digest:string; validUntil?:Instant; supersedes?:Id;
-  reasons:readonly string[]; reservations:readonly Id[]}
+  reasons:readonly string[]; reservations:readonly Id[];
+  commercial:CommercialPricingFacetV1.CommercialQuote}
 export type QuoteInput = Omit<Calculation,'lines'> & {kind:'indicative'|'firm';
   lines:readonly (PriceLine|BespokeLine)[]; supersedes?:Id}
 export type VerifyInput = {quoteId:Id; digest:string; seller:Ref; buyer?:Ref; consumer?:Ref;
@@ -1025,6 +1029,80 @@ A seller creates a book, creates a revision, adds entries, submits, receives a s
 
 An independent substitute implements the same service and closed schemas, permissions, scope checks, fake qualified time, deterministic arithmetic and publication selection, atomic budget transitions, immutable history, idempotency, provider invalidity, certainty, expiry, job and outbox behaviour. Isolate substitutes from production resource registration. Simulate unknown outcome and reconcile original identity, rejected approvals and stale revision, source outage, guest filtering, shared-book revocation and budget contention. No mock may grant default access or bypass mandatory providers in production.
 
+### 8.4 Commercial consumer projection (v1)
+
+The canonical Pricing-owned projection is an additive typed projection of the approved price-decision, quote and promotion-redemption interfaces. It does not introduce a new operation, permission, price owner or HTTP route. All methods delegate to the same PricingService operations and apply the same permissions and state machine. The root server package additionally exposes bindCommercialPricing(service: PricingService): CommercialPricingFacetV1.Service; the adapter and all exact aggregates belong to Pricing, not host or consumer. Consumers use only its documented surface. No private rule disclosure, extra authority, alternate arithmetic or new quote state. Old Subscription facet and existing operation names/results remain compatible.
+
+```ts
+export namespace CommercialPricingFacetV1 {
+ export type CommercialLine = {
+  lineId:string;offer?:OfferRef;quantity:Decimal;unit:string;unitPrice:Money|null;
+  subtotal:Money|null;discount:Money|null;mandatoryFees:Money|null;net:Money|null;tax:Money|null;total:Money|null;
+  components:readonly Pick<Component,'type'|'amount'|'taxTreatment'|'rate'|'label'>[];
+  priceRevision?:Ref;restrictions:readonly string[]
+ }
+ export type CommercialCalculation = {
+  seller:Ref;currency:Currency;lines:readonly CommercialLine[];
+  unpriced:readonly {lineId:string;code:string;reasons:readonly string[]}[];
+  subtotal:Money|null;discount:Money|null;mandatoryFees:Money|null;net:Money|null;
+  tax:Money|null;total:Money|null;certainty:'complete'|'partial'|'unavailable';
+  observedAt:Instant;validUntil?:Instant;revisions:readonly Ref[];restrictions:readonly string[];
+  subjectToAvailability:boolean
+ }
+ export type CommercialQuote = {quote:Ref;kind:'indicative'|'firm';state:Quote['state'];
+  digest:string;buyer?:Ref;consumer?:Ref;calculation:CommercialCalculation|null;
+  reservations:readonly {id:Id;revision:number;expiresAt:Instant}[];
+  validUntil?:Instant}
+ export type CommercialDecision = {decision:Ref;digest:string;calculation:CommercialCalculation}
+ export interface Service extends Pick<PricingService,'verifyQuote'|'allocateAmounts'|'markCommitting'|
+ 'releaseReservation'|'confirmRedemption'|'reverseRedemption'|'getReservation'|'getOperation'|'withdrawQuote'> {
+  calculatePrice:Read<Calculation,CommercialCalculation>
+  issueQuote:Write<QuoteInput,CommercialQuote>
+  getQuote:Read<IdInput,CommercialQuote>
+  recordPriceDecision:Write<Calculation & {consumer:Ref},CommercialDecision>
+  getPriceDecision:Read<IdInput,CommercialDecision>
+ }
+}
+export declare function bindCommercialPricing(service:PricingService):CommercialPricingFacetV1.Service
+```
+
+The safe commercial projection is calculated from the same exact owner result snapshot at original operation time (not recalculated on read); the internal owner result and output types include the following fields in addition to existing ones: CalculationResult.commercial: CommercialPricingFacetV1.CommercialCalculation; Quote.commercial: CommercialPricingFacetV1.CommercialQuote; Decision.commercial: CommercialPricingFacetV1.CommercialDecision. The projection contains no recursive Pricing entity. The fields are required in target owner results and preserved in idempotent receipts. The commercial facet getQuote is for authorised consumers with quotes:view; own-subject QuoteRead continues to use the existing buyer-safe QuoteView without reservation references or confidential source fields. Never expose full proof, raw code or source-only eligibility details.
+
+Commercial subtotal is the tax-exclusive, pre-discount base at specified quantity; discounts are positive magnitudes of the applied reduction; mandatoryFees includes all separately charged mandatory fees, surcharges and delivery amounts. Allocate floors, minimum/maximum adjustments and all rounding to the originating bucket using the same exact source component allocation, so net = subtotal - discount + mandatoryFees and total = net + tax where tax determined. UnitPrice is the actual source-qualified single uniform per-unit price, not the quotient of any total; it is null for flat/package/nonuniform tiers or when absent. Source computations, not consumer divisions, supply subtotal/discount/mandatoryFees/net/tax/total per line and at seller level. Unknown tax is null, not zero; zero only if qualified. Where inclusive tax is unresolved and the exclusive base or net cannot be determined, return null for affected projected exclusive amounts (never infer them from a gross input). All document sums include exact original rounded component portions; unknown/unpriced lines make totals incomplete (nullable), never treat partial as complete. One currency per projection. ObservedAt is the original owner observation at commitment/calculation, validUntil no later than any controlling source or quote/hold expiry; absence cannot support a firm confirmation. References carry the immutable version using the canonical owner reference and decimal revision string, with scope independently verified. A firm quote must be complete, current, all line IDs present, tax determined and all limited holds bound; no fresh pricing substituted on getQuote/verifyQuote. Alternatively consumers call original PricingService and project these same owner-produced fields. Only the consumer with permitted quote scope may receive the quote proof and reservation references; public display stays on queryPrices.
+
+### 8.5 Pricing external operation contribution v1
+
+Pricing owns operation request/result/evidence schemas and authority. Integrations v1 owns connector, operation dispatch, envelope, mapping and read-back, not tax interpretation or Pricing state. The following is the versioned serialisable payload for the selected operation, registered through existing Integrations.OperationDefinition and DestinationRegistration.
+
+```ts
+export namespace PricingExternalFacetV1 {
+ export type TariffRequest = {kind:'tariff';bookId:Id;asAt:Instant;afterRevision?:string}
+ export type TaxRequest = {kind:'tax';subject:Ref;lineId:string;jurisdiction:string;
+  taxCategory:string;basis:'inclusive'|'exclusive';amount:Money;asAt:Instant}
+ export type RateRequest = {kind:'rate';subject:Ref;from:Currency;to:Currency;asAt:Instant}
+ export type Request = TariffRequest|TaxRequest|RateRequest
+ export type TaxFact = Omit<Fact,'data'> & {data:Extract<FactData,{kind:'tax'}>}
+ export type RateFact = Omit<Fact,'data'> & {data:Extract<FactData,{kind:'rate'}>}
+ export type EvidencePayload = {kind:'tariff';delivery:TariffDelivery} |
+  {kind:'tax';fact:TaxFact} | {kind:'rate';fact:RateFact}
+ export type OperationId = 'pricing.tariff.read'|'pricing.tax.read'|'pricing.rate.read'
+ export type JsonSchema = Readonly<Record<string,unknown>>
+ export type Definition = {contract:{id:OperationId;version:1};owner:'pricing';
+   requestSchema:JsonSchema;resultSchema:JsonSchema;evidenceSchema:JsonSchema}
+ export declare const operations:readonly Definition[]
+}
+```
+
+The three definitions each have one exact discriminated request schema and corresponding EvidencePayload discriminator as result and evidence schema; use Draft 2020-12, recursively closed object properties, required fields from the concrete types, optional ones omitted, type/enum/decimal/ISO/ref/size bounds in §§2 and 8, no remote references, local definitions expanded from the Pricing contract schema catalogue. Tariff payload includes the full closed TariffDelivery and BookContent shapes; incremental source revisions are reconciled under §2.9, never silently applied as a partial full revision. Tax response Fact must match subject, lineId, currency, jurisdiction/category and asAt binding from the request and qualified source, and rate/amount as required by treatment. Rate Fact must match exact pair, asAt and qualified source; rate must be positive and unexpired; no inverse or fallback invented. Register definitions once as trusted declarative contributions; only authorised selected bindings dispatch permitted operationId/version. Pricing service constructs actual Integrations OperationIntent with binding's connection, operationId, version 1, verified domain resource target/revision, qualified mapping reference/revision, request payload, deadline and the original stable command key in Integrations.Command. Require applicable integration.use and original Pricing permission; source-binding configuration is critical and cannot be altered by a workload. Remote-confirmed never enough by itself: use getReceipt evidence, verified identity, connection, operation/schema version, mapping/authority epoch, remote/source revision, current scope and freshness. No direct arbitrary HTTP endpoint or remote credentials.
+
+Register matching typed EvidenceDeliveryV1.Destination with schemaVersion "1" and verified Pricing service identity. On deliverEvidence validate exact payload against defined schema, verify origin/scope/issuer/subject and current source binding independently; submitSourceTariff or submitSourceFact using stable key derived from evidence identity, retaining original remote revision. Project accepted/duplicate from durable matching intake to accepted disposition; quarantine/reject/conflict to durable rejected/conflict disposition with safe code; pending/unknown does not acknowledge success and relies on original identity reconciliation. Facts labelled provider-asserted are not verified merely because Integrations delivered them. Pricing owns final source authority, exact source validation, calculations and publication; no automatic provider switch.
+
+### 8.6 Issued-code and workload boundary
+
+Use generateUuid(4), checking ok, selected version 4, variant 2, canonical text and matching 16 bytes. This provides 122 secure random bits satisfying §2.6, without an additional dependency. Use the full canonical lowercase hyphenated UUID text as the newly issued coupon secret; never use UUID v7, a public record identity, code hint, digest-derived or truncated token. The new code and the durable code ID are separate fresh allocations. Compute the approved Cryptographic sha256-v1 digest over domain-separated canonical bound scope, promotion identity and secret; store only digest, hint (last four characters), and metadata. Match constant-time digest comparison; scope and promotion must match; exact canonical input controls lookups, no code logging or export. Atomic uniqueness by scope/promotion digest; retry a confirmed collision at most three additional times, then refuse the whole batch. On entropy, digest, validation or storage failure no partial code issuance. A repeated idempotency key returns receipt and count but no code material, as in §2.6. getOperation, logs, evidence and exports never contain plaintext codes, including after unknown outcome; only a successfully committed first issue response may expose them.
+
+For protected machine paths preserve null human assurance, verified service standing, issuer, audience, purpose, decision and expiry; require independently authorised current scope and exact operation. RequiredAal=null is valid only for explicitly authorised eligible low/medium service operations including the proposed reservations:record_outcome in §4.1; never allow a human path without actual assurance, or any service to approve price, manage source authority or decide reversal policy. Attribute source evidence to the actual commitment authority. A verified recorded source outcome is not a human approval; attach and validate genuine procedure/human authorisation where applicable rather than inventing it. The separate machine outcome permission is a proposed architectural refinement in the linked architecture PR; until accepted, keep existing high-risk human confirm/reverse floors intact and fail affected automated intake closed.
+
 ## 9. Provider binding, composition and reconciliation
 
 Pricing owns the receiving port below. These are **not provider exports**: the artefact owns the projection from each named owner contract and its refusal semantics; the host only supplies selected compatible provider instances and scopes. Each call is independently qualified against exact subject, action, resource, revision, issuer, purpose and validity; a missing/malformed/expired response or unverified source is not success. A provider decision never substitutes for Pricing's own state and ownership checks. Provider calls observe the caller deadline; stop admission at cancellation, preserve committed results and durable reconciliation identities. All incoming provider facts are minimum necessary. No cross-owner atomic transaction or synchronous callback to a consumer.
@@ -1046,26 +1124,26 @@ export interface PricingDatabase {
  close:()=>Promise<void>
 }
 export type TrustedRequest = {kind:'http'|'workload';credential:unknown;correlationId:string}
-export type AuthorityInput = {permission:string;resource:Ref;scope:Scope;purpose:string;requiredAal:'aal1'|'aal2';
+export type AuthorityInput = {permission:string;resource:Ref;scope:Scope;purpose:string;requiredAal:'aal1'|'aal2'|null;
  phishingResistant:boolean;maximumAuthenticationAgeSeconds?:number}
 export type AuditAssertion = {id:Id;type:string;target:Ref;action:string;outcome:string;
   reason?:string;occurredAt:Instant;correlationId:string}
 export interface PricingProviders {
  authenticate:(request:TrustedRequest)=>Promise<Qualified<Caller>>
- decide:ProviderCall<AuthorityInput,{allowed:boolean}>
+ decide:ProviderCall<AuthorityInput,{allowed:boolean;decision?:Ref}>
  clock:()=>Qualified<Instant>
  validateTime:(input:string)=>Qualified<Instant>
  civilTime:(input:{local:string;zone:string;disambiguation?:'earlier'|'later'})=>Qualified<Instant>
  settings:ProviderCall<{keys:readonly string[]},{revision:string;values:PricingSettings}>
- newId:()=>Qualified<Id>
+ newId:(version?:4|7)=>Qualified<Id>
  digest:(canonicalBytes:Uint8Array)=>Promise<Qualified<string>>
  normalise:(code:string,correlationId:string)=>Problem
  audit:ProviderCall<AuditAssertion,{receipt:Ref;accepted:true}>
- product?:ProviderCall<{offer:OfferRef;unit:string},{offer:OfferRef;unit:string;increment:Decimal;valid:boolean}>
+ product?:ProviderCall<{offer:OfferRef;unit:string;quantity?:Decimal},{offer:OfferRef;unit:string;increment:Decimal;valid:boolean;reasons:readonly string[]}>
  approval?:ProviderCall<{procedure:Ref;target:Ref;digest:string;action:string},{completed:boolean}>
  legal?:ProviderCall<{target:Ref;market?:string;action:string;category:string},{permitted:boolean;held:boolean;constraints:readonly Ref[]}>
  privacy?:ProviderCall<{target:Ref;action:'disclose'|'dispose';subject?:Ref},{permitted:boolean;held:boolean;instruction:Ref}>
- external?:ProviderCall<{binding:Ref;kind:FactKind;subject:Ref;request:Ref},Fact>
+ external?:ProviderCall<{binding:Ref;request:PricingExternalFacetV1.Request},PricingExternalFacetV1.EvidencePayload>
  queue?:ProviderCall<{event:PricingEvent},{custody:Ref;accepted:true}>
  scheduler?:ProviderCall<{handler:'runDueWork'|'relayOutbox';intervalSeconds:number},{schedule:Ref}>
  exportDocument?:ProviderCall<{title:string;columns:readonly string[];rows:readonly (readonly string[])[]},ExportFile>
@@ -1101,19 +1179,19 @@ Versions below describe documents, not releases. Review against the actual owner
 
 | Provider/interface | Published surface and projection | Failure or outstanding reconciliation |
 |---|---|---|
-| Authentication / authentication-assertion | Target v2 getAuthenticatedPrincipal and requireAuthenticatedPrincipal with AuthenticationRequirement; authenticate with actual request/workload credentials, not asserted subject. For high risk minimum AAL2; critical phishing-resistant and max age 900 seconds. | Manifest describes legacy v1, target v2 principal may have null assurance for service identity. Do not invent AAL or map service to person. Reconcile service assertion compatibility with Authorisation before service mode activation. |
-| Authorisation / access-decision | v5 owner service authorise(DecisionInput) or bound decide(caller, action, resource). Register Pricing permission definitions; project exact scoped permission, owner resource and caller, require allow and qualified execution context. | Refusal, unknown, missing or stale authority blocks protected effects. Exact Authentication v2 service principal compatibility is pending; preserve existing legacy surface. |
+| Authentication / authentication-assertion | Target v2 getAuthenticatedPrincipal and requireAuthenticatedPrincipal with AuthenticationRequirement; authenticate with actual request/workload credentials, not asserted subject. For high risk minimum AAL2; critical phishing-resistant and max age 900 seconds. | Manifest describes legacy v1; target v2 AuthenticatedPrincipal supports null for service identity and Authorisation v5 CallerAssertion accepts it. Authentication PR #81 corrects outdated prose; IAM Integration PR #37 binds verified context. Never invent human AAL. |
+| Authorisation / access-decision | v5 owner service authorise(DecisionInput) or bound decide(caller, action, resource). Register Pricing permission definitions; project exact scoped permission, owner resource and caller, require allow and qualified execution context. | Refusal, unknown, missing or stale authority blocks protected effects. Authorisation v5 accepts service kind and null assurance, with credentialId, audience and owner group; only eligible low/medium workload actions, subject to actual grant and policy. High/critical human floors remain unchanged. Use §8.6 and the candidate IAM Integration projection. |
 | Clock / current-time, temporal-validation, time-zone-interpretation | Compatibility 1; createRequiredClock(provider, settings?) from /core and now(), use published temporal validation and civil-time functions. Read actual trusted provider; independently check Infrastructure synchronisation for sensitive time. | No system clock fallback, fabricated observation or client zone. Nonexistent/ambiguous civil time requires explicit qualification. |
-| Configuration / setting-declaration, effective-settings | Target 2; defineConfigurationSetting from /contracts, resolveQualifiedScopeSnapshot for exact keys where supported, with owner/version and scope. Map installation to platform, tenant to tenant, owner group to matching group, not account. Apply qualified snapshot and per-binding source settings; register all §5.1 keys. | Do not invent per-binding overrides in Configuration; per-binding restrictions are Pricing source-binding data constrained by effective settings. Missing, differently scoped or unqualified values block mode. |
+| Configuration / setting-declaration, effective-settings | Target 2; defineConfigurationSetting from /contracts, resolveScopeEffective for human group scope, resolveQualifiedScopeSnapshot for platform/tenant where supported, and proposed resolveQualifiedWorkloadSnapshot in Configuration PR #39 for verified tenant/group workload with null AAL; exact owner/version, keys, purpose and expiry. Map installation to platform, tenant to tenant, owner group to matching group, not account. Apply qualified snapshot and per-binding source settings; register all §5.1 keys. | Do not invent per-binding overrides in Configuration; per-binding restrictions are Pricing source-binding data constrained by effective settings. Missing, differently scoped or unqualified values block mode. |
 | UUID Generator / generate-uuid | v1, generateUuid as existing preserved facet below. Project accepted value.text only; use v4 or default v7 as approved for the identifier. | No fallback. |
-| Cryptographic / content-digests | v1, generateDigest with Request and Content, sha256-v1 profile, canonical supplied UTF-8 octets; encodeValue sha256-hex v1. Canonicalise versioned payloads at Pricing boundary. | Refuse on failed/invalid digest; no fallback or secret coupon storage. Issued code entropy generation is a separate requirement; confirm approved Cryptographic randomness profile before issued-code mode (do not derive code entropy from a digest). |
+| Cryptographic / content-digests | v1, generateDigest with Request and Content, sha256-v1 profile, canonical supplied UTF-8 octets; encodeValue sha256-hex v1. Canonicalise versioned payloads at Pricing boundary. | Refuse on failed/invalid digest; no fallback or secret coupon storage. Issued codes use UUID Generator v4 (122 random bits) as §8.6; Cryptographic owns digest only. |
 | Error Normalisation / normalise-error | v1 normaliseError(NormaliseRequest) with registered Pricing catalogue, exact inputCode and correlation. Project permitted safe Problem Details; generic internal-error if normaliser fails. | Never expose raw provider errors. |
 | Audit / evidence-intake | v1 submit(event, AuditAssertion), from composed Audit; register source/version/type and bounded safe scalar fields. Use distinct immutable sourceEventId for intent and committed assertion with shared correlation. Accepted matching receipt only is custody. createAuditRelay may relay owner outbox. | High/critical change needs prior qualified intake; routine firm/confirmed-redemption outbox evidence retained until accepted; backlog threshold stops new admissions. Audit does not decide business success. |
-| Product / product-query | Existing root is a UUID dependency plus Subscription-specific validateSelection/evaluateConfiguration projection. Pricing needs the conceptual item/variant/unit validity and increment for exact offer. | No published Pricing-specific binding; reconcile provider scope and request mapping with Product. Existing published prices unaffected; catalogue-checked new references refuse until qualified. |
+| Product / product-query | Existing root has Subscription product-query v1. Product PR #3 extends that interface with ProductPricingFacetV1.Service.validateOffer for exact offer/unit/optional quantity and verified increment. | Candidate owner binding is exact and independently mockable; accepted publication required before activation. Existing published prices unaffected; catalogue-checked new references refuse until qualified. |
 | Workflow / approval-outcome | v1 getOutcome(call, {caseId,expected:CaseBinding}) or scoped facet getOutcome(context,{case,expectedBinding}). Match source, target, revision, required route, approval participants, digest/action and validity. | Only qualified approved outcome satisfies procedure. No automatic publication; otherwise pending. |
 | Legal Compliance / qualified-constraint | v1 getQualifiedConstraints(context,ConstraintRequest). Match jurisdiction, purpose, source evidence, target and validity; only qualified permitted/applicable constraints, including hold/requirements. | No local interpretation; claims, quote or disposition held where necessary. |
 | Privacy / disclosure-constraint, retention-coordination | v1 resolveDisclosure and resolveRetention; pass exact purpose/subject/category/target/trigger and source revision. Project qualified permitted/held outcome and instruction; Pricing executes own disposition and reports actual status. | Native authorised handling only where allowed, coordination pending; never report finished erasure without evidence. |
-| Integrations / provider-operation | Published qualified operation facet submitProviderOperation, getAttempt, getReceipt, reconcileAttempt; service-registered evidence delivery. No generic protected payload relay or caller-chosen endpoint. | Specific Pricing tariff/tax/rate fact payload and registered delivery mapping are not published; reconcile before enabling external mode. Never auto-switch authority. |
+| Integrations / provider-operation | Current full v1 contract: IntegrationsService provider-operation, Contributions.operations/destinations, submitProviderOperation, getAttempt, getReceipt, reconcileAttempt; evidence-delivery. PricingExternalFacetV1 registers exact schemas; reciprocal Integrations PR #7. | §8.5 fixes exact request/result/evidence and intake mapping. Refuse or hold after stale/unverified evidence. Never auto-switch authority. |
 | Message Queue / message-handoff | v1 handoff(context,claim,sourceClaimPort). Provide committed Pricing outbox claim with opaque stable ID/version/source/scope and event type, qualified reader; checkpoint only accepted matching custody receipt. | Retain outbox for retry; query-based recovery available. Does not create synchronous dependency on a consumer. |
 | Scheduler / schedule-registration | v1 registerSchedule(context,{definition,command}) with scoped workload, versioned owner handler and stable operation identity. Handler delegates to Pricing runDueWork/relayOutbox; no scheduling business decisions outside Pricing. | Host invokes bounded due work when absent; effective time/expiry remains lazy and correct. |
 | Export / generate-file | v1 target document generation generateFile with transient semantic document projection; Pricing authorises price-list rows, supplies already formatted exact amounts, owns final release. No raw rule export. | JSON/CSV remain; qualify selected document format/backend; no arbitrary renderer or inferred format availability. |
@@ -1123,7 +1201,7 @@ Versions below describe documents, not releases. Review against the actual owner
 | UI / component-library | v1 public components including UiButton, UiInput, UiSelectMenu, UiTable, UiBadge, UiAlert and UiWorkspace. Optional and selected capabilities only. | No UI implementation dependency in headless. |
 | Theme Manager / effective-theme | v1 ThemeManagement and SemanticPresentationTheme public contracts; useThemeRuntime().effectiveTheme and semantic presentation vocabulary. | No change to Theme Manager. Headless only if required presentation resources absent. |
 
-The typed ports are receiving contracts for implementers and substitutes. They deliberately do not assert provider package signatures beyond the published calls described above. Production owner adapters must use the full provider type and verified exact outcome. Candidate integration must reconcile named unresolved facets; target version declarations for published surfaces do not remove this obligation.
+The typed ports are receiving contracts for implementers and substitutes. They deliberately do not assert provider package signatures beyond the published calls described above. Production owner adapters must use the full provider type and verified exact outcome. The exact owner-side reconciliations are presented in §9.3. Pending owner PR acceptance and actual selected provider operational evidence remain distinct from the prepared target contract.
 
 ### 9.2 Consumer-side reconciliation and compatibility
 
@@ -1132,18 +1210,39 @@ Pricing provides the complete target operations in §§3 and 8. Existing UUID Ge
 | Consumer and contract evidence | Pricing interface and ownership |
 |---|---|
 | Subscription (existing published Pricing facet) | issueQuote, getQuote, verifyQuote, recordPriceDecision, getPriceDecision. No change to legacy surface. |
-| Order / Checkout / Shopping Basket | §§2.6–2.7 and 3.2: issue/verify, reserve/mark/confirm/release, calculation and allocation. They own basket, acceptance and commitment. Consumer passes qualified outcome. Reciprocal design consistent; verify full owner-side structural adapters before integration. |
-| Billing | price-decision and quote; rating quantity and pinned revision, attributed tax and exact pricing facts. Billing alone owns charge and proration. Reconcile its rating facet to the full Pricing result, not a locally computed rate. |
-| Booking / Membership | time and plan selection, price decisions, quote; capacity and eligible benefits are their own facts. Membership contract not accessible; use design, no invented API or entitlement. |
-| Product / Shop / Marketplace | queryPrices/calculatePrice only, public or verified seller context. Product item/unit facts are authoritative; consumer display does not change pricing. Shop contract not accessible; design explicitly names POST /price-queries. |
+| Order / Checkout / Shopping Basket | §§2.6–2.7 and 3.2: issue/verify, reserve/mark/confirm/release, calculation and allocation. They own basket, acceptance and commitment. Consumer passes qualified outcome. CommercialPricingFacetV1 exact commercial projection and original-operation semantics reconciled in respective Order, Checkout and Shopping Basket PRs (see §9.3). |
+| Billing | price-decision and quote; rating quantity and pinned revision, attributed tax and exact pricing facts. Billing alone owns charge and proration. Billing PR #3 adds exact rated evidence and preserves legacy uniform-rate projection without inventing rates. |
+| Booking / Membership | time and plan selection, price decisions, quote; capacity and eligible benefits are their own facts. Booking PR #5; Membership's authoritative conceptual fact exchange in architecture PR #252. No direct Pricing dependency on Membership or fabricated entitlement. |
+| Product / Shop / Marketplace | queryPrices/calculatePrice only, public or verified seller context. Product item/unit facts are authoritative; consumer display does not change pricing. Shop PR #1 publishes target Pricing facet using existing POST /price-queries and exact display semantics. |
 | Invoice / Accounting | scoped historical evidence and source decision references, never postings or invoices from Pricing. |
 | Reporting / Help | queryReportSource and help contributions; no callback or mandatory runtime requirement. |
 
-Owner-facing contracts retrieved at default branch were not all complete. Do not treat a UUID-only facet as the full owner interface, or implementation as accepted. Maintain a specific reconciliation queue: Product pricing reference validation; Integrations qualified tariff/tax/rate exchange; Authentication target 2 versus legacy 1 and Authorisation service compatibility; Membership and Shop root publication; Billing, Order, Checkout, Basket and Booking exact pricing projection verification; issued-code entropy profile. These are genuine cross-owner acceptance dependencies, not a basis for altering another repository in this pricing-only task. No circular runtime dependency, no implicit call to these consumers, no scope widening. Pricing-only implementation and isolated mock work can start; production selected modes and independent full-contract acceptance await the outstanding evidence. No redesign of Theme Manager requested or undertaken.
+### 9.3 Authoritative source-review ledger
+
+The following owner PRs are the coordinated target contract revisions. Each is reviewed at its immutable head listed here; acceptance and merging of these changes are separate owner actions. The Pricing descriptor's approved design remains authority until the proposed refinement is accepted. The new target projection names are not proof that the package is available. No Theme Manager change.
+
+| Owner | Pull request | Reviewed head |
+|---|---|---|
+| product | [PR #3](https://github.com/nuxt-layers/product/pull/3) | `276bf6e35a09ed54501c34c51a62b66c23951139` |
+| order | [PR #4](https://github.com/nuxt-layers/order/pull/4) | `3581928dc56195532833decc6d120aa428d0763a` |
+| shopping-basket | [PR #3](https://github.com/nuxt-layers/shopping-basket/pull/3) | `80600b60337cc70a73b8b1234f004b316dd84622` |
+| billing | [PR #3](https://github.com/nuxt-layers/billing/pull/3) | `48c9a782e96623d11e737dcee1526e90c4e2fca2` |
+| integrations | [PR #7](https://github.com/nuxt-layers/integrations/pull/7) | `d4cd2f15fbc4372293d272158dd9b6c16e479f6a` |
+| authentication | [PR #81](https://github.com/nuxt-layers/authentication/pull/81) | `3d3390745cb3962ba40d9c89c0b06a07057da7cd` |
+| checkout | [PR #4](https://github.com/nuxt-layers/checkout/pull/4) | `5dd3a77e42e1f11f908ad14ce13be2d62d81a7e8` |
+| shop | [PR #1](https://github.com/nuxt-layers/shop/pull/1) | `c856567f3a93e9f380a6bf0a6bb333286b4493d3` |
+| configuration | [PR #39](https://github.com/nuxt-layers/configuration/pull/39) | `dc70863c929796f687fd797f9229fb71591f46cc` |
+| architecture | [PR #252](https://github.com/nuxt-layers/architecture/pull/252) | `62dc165b8db5e03e735cdb9db86389529f1da3a9` |
+| iam-integration | [PR #37](https://github.com/nuxt-layers/iam-integration/pull/37) | `860e70c233e91a13a0dfefc5f527e56b56bf4664` |
+| booking | [PR #5](https://github.com/nuxt-layers/booking/pull/5) | `e3e35913f73079e896d80c02b63de9b547349e81` |
+
+Membership repository access returned 404 and no published root contract was available. The authoritative architecture revision above explicitly specifies MembershipPricingFactV1 (eligibility projection) for future owner publication. As Membership is a source-fact supplier, not a Pricing runtime dependency, this absence does not require a fictitious provider or prevent independent Pricing implementation. Paid/member eligibility remains restricted to actual verified bound facts. Shop's Pricing-facing root facet is proposed, not a full Shop contract. No cross-owner production acceptance is implied.
+
+Review order: accept architecture #252 first (coupon entropy and service-only outcome permission plus Membership source fact); Configuration #39 and Authentication #81 before IAM Integration #37; Product #3 and Integrations #7 before final Pricing acceptance; the consumer PRs (Shop, Basket, Checkout, Order, Booking and Billing) may be evaluated concurrently against the same Pricing candidate and accepted with Pricing in a coordinated release. No merge is authorised by this document. Legacy Subscription and UUID facets retained. The exact documents are available at their PR heads for independent implementation and isolated contract substitutes; selected modes stay unavailable until accepted compatible revisions and provider evidence exist. No circular runtime dependency.
 
 ## 10. Acceptance and change control
 
-The nine repository deliverables describe a target. A01–A17 in §7 are requirements for future G2–G4 acceptance, not results. Verify closed schema and route/type/permission parity independently, including each named operation, exact decimal properties, fact authority, tenant/group isolation, limits, immutable revision history, late and uncertain redemption, source failures, current-session enforcement, optional dependency absence, integration budget, accessibility and the existing Subscription and UUID facets. Verify actual selected provider compatibility, infrastructure connection roles, recovery, published package and host composition before operational acceptance. No tests, builds or CI run as part of this documentation change. Any change to approved behaviour, permission or interface meaning requires architectural review and coordinated version transition; review targeted corrections in the appropriate owner rather than introduce a consumer fallback.
+The nine repository deliverables describe a target. A01–A17 in §7 are requirements for future G2–G4 acceptance, not results. Verify closed schema and route/type/permission parity independently, including each named operation, exact decimal properties, fact authority, tenant/group isolation, limits, immutable revision history, late and uncertain redemption, source failures, current-session enforcement, optional dependency absence, integration budget, accessibility and the existing Subscription and UUID facets. Verify actual selected provider compatibility, infrastructure connection roles, recovery, published package and host composition before operational acceptance. No tests, builds or CI run as part of this documentation change. The proposed reservations:record_outcome permission is isolated to the new qualified service outcome path; existing human permission and high-risk rules are preserved. It requires architectural acceptance. Any change to approved behaviour, permission or interface meaning requires architectural review and coordinated version transition; review targeted corrections in the appropriate owner rather than introduce a consumer fallback.
 
 ## 11. Preserved published compatibility facets
 

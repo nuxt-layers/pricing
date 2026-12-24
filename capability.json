@@ -111,7 +111,7 @@
       "interfaces": [
         "product-query"
       ],
-      "purpose": "Validate item and unit references."
+      "purpose": "Product-query v1 published Subscription projection; Pricing-specific ProductPricingFacetV1 proposed in Product PR #3. Accepted compatible binding required."
     },
     {
       "capability": "Workflow",
@@ -142,14 +142,13 @@
       "purpose": "Purpose and disclosure limits. Rights and retention coordination."
     },
     {
-      "capability": "Integrations",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "capability": "IntegrationsService",
+      "contractVersion": "^1",
       "optional": true,
       "interfaces": [
         "provider-operation"
       ],
-      "purpose": "Provider exchange."
+      "purpose": "Qualified provider exchange and evidence receipt using registered Pricing operation schemas."
     },
     {
       "capability": "MessageQueue",
