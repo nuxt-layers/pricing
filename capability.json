@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/pricing",
+  "version": "1.0.0-target",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Pricing",
+      "contractVersion": "1",
+      "interfaces": [
+        "price-book",
+        "price-decision",
+        "quote",
+        "promotion-redemption",
+        "price-history",
+        "pricing-exchange",
+        "pricing-events",
+        "pricing-report-source",
+        "pricing-settings",
+        "pricing-operations",
+        "pricing-http",
+        "pricing-errors",
+        "pricing-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Authentication",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Trusted caller, service identity and assurance."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Current scoped permission decisions."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-validation",
+        "time-zone-interpretation"
+      ],
+      "purpose": "Effective prices, expiry and timestamps. Qualified time. Civil price windows and local effective times."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "setting-declaration",
+        "effective-settings"
+      ],
+      "purpose": "Declare owned settings. Validated limits and behaviour."
+    },
+    {
+      "capability": "UUIDGenerator",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Record identifiers."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests"
+      ],
+      "purpose": "Request, quote and code digests."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error representation."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable price and redemption evidence."
+    },
+    {
+      "capability": "Product",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "product-query"
+      ],
+      "purpose": "Product-query v1 Pricing-specific ProductPricingFacetV1; validate the exact offer, unit and increment through the published owner target contract. Operational mode requires compatible provider."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Procedural completion evidence."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Qualified jurisdictional constraints."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Purpose and disclosure limits. Rights and retention coordination."
+    },
+    {
+      "capability": "IntegrationsService",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "provider-operation"
+      ],
+      "purpose": "Qualified provider exchange and evidence receipt using registered Pricing operation schemas."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Relay committed events."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "Trigger expiry, relay and retention."
+    },
+    {
+      "capability": "Export",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "generate-file"
+      ],
+      "purpose": "Render documents."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Cache published revisions. Cache published revisions. Invalidate selection caches."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Safe diagnostics."
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Operational signals."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Shared components."
+    },
+    {
+      "capability": "ThemeManagement",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Theme tokens."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./nuxt",
+    "./presentation",
+    "./help",
+    "./i18n"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false,
+      "purpose": "Pricing-owned isolated transactional persistence"
+    }
+  ],
+  "integration": {
+    "composition": "composePricing",
+    "contract": "CONTRACT.md"
+  }
+}

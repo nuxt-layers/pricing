@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "artefact": "pricing",
+  "requirements": [
+    {
+      "id": "owned-database",
+      "kind": "database",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18-compatible application database; transactional serialisation, atomic conditional writes, owner-scoped migration/runtime/diagnostic roles, tenant isolation and recovery",
+      "optional": false,
+      "failureBehavior": "Refuse affected reads, commands and admission; report not ready. Never use temporary or unscoped storage."
+    }
+  ]
+}
