@@ -80,7 +80,7 @@ Root contracts only; partial/unavailable contracts are explicitly qualified in C
 | checkout | [Root contract](https://github.com/nuxt-layers/checkout/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/checkout/capability-record.md) |
 | order | [Root contract](https://github.com/nuxt-layers/order/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/order/capability-record.md) |
 | billing | [Root contract](https://github.com/nuxt-layers/billing/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/billing/capability-record.md) |
-| shop | Root contract unavailable; [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/compositions/shop/compositions-record.md) |
+| shop | [Root contract](https://github.com/nuxt-layers/shop/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/compositions/shop/compositions-record.md) |
 | invoice | [Root contract](https://github.com/nuxt-layers/invoice/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/invoice/capability-record.md) |
 | accounting | [Root contract](https://github.com/nuxt-layers/accounting/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/accounting/capability-record.md) |
 | reporting | [Root contract](https://github.com/nuxt-layers/reporting/blob/master/CONTRACT.md); [Design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/reporting/capability-record.md) |
@@ -93,21 +93,21 @@ The [canonical architecture resource register](https://github.com/nuxt-layers/ar
 Informative implementation candidates in that register: decimal.js (exact decimal arithmetic), Zod (validation), fast-check (future property checks), PostgreSQL 18, Nuxt, TypeScript and Node. Select current compatible versions under ADR-0013 and licence/security review; no packages or lockfiles are invented by this documentation change.
 
 
-## Coordinated reconciliation proposals
+## Accepted reconciliation revisions
 
-| Owner | Review | Immutable reviewed source |
+| Owner | Review | Immutable accepted squash commit |
 |---|---|---|
-| product | [PR #3](https://github.com/nuxt-layers/product/pull/3) | [Commit 276bf6e3](https://github.com/nuxt-layers/product/commit/276bf6e35a09ed54501c34c51a62b66c23951139) |
-| order | [PR #4](https://github.com/nuxt-layers/order/pull/4) | [Commit 3581928d](https://github.com/nuxt-layers/order/commit/3581928dc56195532833decc6d120aa428d0763a) |
-| shopping-basket | [PR #3](https://github.com/nuxt-layers/shopping-basket/pull/3) | [Commit 80600b60](https://github.com/nuxt-layers/shopping-basket/commit/80600b60337cc70a73b8b1234f004b316dd84622) |
-| billing | [PR #3](https://github.com/nuxt-layers/billing/pull/3) | [Commit 48c9a782](https://github.com/nuxt-layers/billing/commit/48c9a782e96623d11e737dcee1526e90c4e2fca2) |
-| integrations | [PR #7](https://github.com/nuxt-layers/integrations/pull/7) | [Commit d4cd2f15](https://github.com/nuxt-layers/integrations/commit/d4cd2f15fbc4372293d272158dd9b6c16e479f6a) |
-| authentication | [PR #81](https://github.com/nuxt-layers/authentication/pull/81) | [Commit 3d339074](https://github.com/nuxt-layers/authentication/commit/3d3390745cb3962ba40d9c89c0b06a07057da7cd) |
-| checkout | [PR #4](https://github.com/nuxt-layers/checkout/pull/4) | [Commit 5dd3a77e](https://github.com/nuxt-layers/checkout/commit/5dd3a77e42e1f11f908ad14ce13be2d62d81a7e8) |
-| shop | [PR #1](https://github.com/nuxt-layers/shop/pull/1) | [Commit c856567f](https://github.com/nuxt-layers/shop/commit/c856567f3a93e9f380a6bf0a6bb333286b4493d3) |
-| configuration | [PR #39](https://github.com/nuxt-layers/configuration/pull/39) | [Commit dc70863c](https://github.com/nuxt-layers/configuration/commit/dc70863c929796f687fd797f9229fb71591f46cc) |
-| architecture | [PR #252](https://github.com/nuxt-layers/architecture/pull/252) | [Commit 62dc165b](https://github.com/nuxt-layers/architecture/commit/62dc165b8db5e03e735cdb9db86389529f1da3a9) |
-| iam-integration | [PR #37](https://github.com/nuxt-layers/iam-integration/pull/37) | [Commit 860e70c2](https://github.com/nuxt-layers/iam-integration/commit/860e70c233e91a13a0dfefc5f527e56b56bf4664) |
-| booking | [PR #5](https://github.com/nuxt-layers/booking/pull/5) | [Commit e3e35913](https://github.com/nuxt-layers/booking/commit/e3e35913f73079e896d80c02b63de9b547349e81) |
+| product | [PR #3](https://github.com/nuxt-layers/product/pull/3) | [Commit b2323ea3](https://github.com/nuxt-layers/product/commit/b2323ea3f4a8515861e75b9bda176d9ba41c53fd) |
+| order | [PR #4](https://github.com/nuxt-layers/order/pull/4) | [Commit b91776b4](https://github.com/nuxt-layers/order/commit/b91776b4ea1f2e0c86782dfa2b8c7cb668984a1c) |
+| shopping-basket | [PR #3](https://github.com/nuxt-layers/shopping-basket/pull/3) | [Commit c0e6797a](https://github.com/nuxt-layers/shopping-basket/commit/c0e6797a0527e7e430a0aec52e076643e05233c2) |
+| billing | [PR #3](https://github.com/nuxt-layers/billing/pull/3) | [Commit c02e9cdb](https://github.com/nuxt-layers/billing/commit/c02e9cdb6d98f23f2a024da472f5c02f2d0076c0) |
+| integrations | [PR #7](https://github.com/nuxt-layers/integrations/pull/7) | [Commit 3995d74e](https://github.com/nuxt-layers/integrations/commit/3995d74ed12fc64fb525646ddcc63ebbfdaa3a0a) |
+| authentication | [PR #81](https://github.com/nuxt-layers/authentication/pull/81) | [Commit 30e24fd9](https://github.com/nuxt-layers/authentication/commit/30e24fd9cc736c4e907dce3c991b38f6dddf6ee2) |
+| checkout | [PR #4](https://github.com/nuxt-layers/checkout/pull/4) | [Commit 18f5584d](https://github.com/nuxt-layers/checkout/commit/18f5584df9ca72e87373dae2a62919354e851ffd) |
+| shop | [PR #1](https://github.com/nuxt-layers/shop/pull/1) | [Commit 20701d33](https://github.com/nuxt-layers/shop/commit/20701d33bf35af403dda804badce7aad5926a720) |
+| configuration | [PR #39](https://github.com/nuxt-layers/configuration/pull/39) | [Commit 7e7b59c2](https://github.com/nuxt-layers/configuration/commit/7e7b59c2f97e29b74f76096868aba546a6c8981d) |
+| architecture | [PR #252](https://github.com/nuxt-layers/architecture/pull/252) | [Commit 7781fb3a](https://github.com/nuxt-layers/architecture/commit/7781fb3a0e0c6e5756f8e37503702819da5718ac) |
+| iam-integration | [PR #37](https://github.com/nuxt-layers/iam-integration/pull/37) | [Commit 77e0ef26](https://github.com/nuxt-layers/iam-integration/commit/77e0ef262b1ac06d97c5cbf94089512f0d053b8b) |
+| booking | [PR #5](https://github.com/nuxt-layers/booking/pull/5) | [Commit 553eb4b6](https://github.com/nuxt-layers/booking/commit/553eb4b644345c5b17915ef9ef46d03b1ba2d50f) |
 
-Provider contract status is recorded in CONTRACT.md §9.3; pending proposals are not accepted versions. Membership could not be accessed; use the authoritative conceptual fact exchange in architecture PR #252. No runtime dependency on Membership is introduced.
+Provider contract status is recorded in CONTRACT.md §9.3; all supporting revisions are squash-merged. Publication of a target facet is not operational provider acceptance. Membership could not be accessed; use the authoritative conceptual fact exchange in architecture PR #252. No runtime dependency on Membership is introduced.

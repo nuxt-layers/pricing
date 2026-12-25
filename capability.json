@@ -105,13 +105,12 @@
     },
     {
       "capability": "Product",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "^1",
       "optional": true,
       "interfaces": [
         "product-query"
       ],
-      "purpose": "Product-query v1 published Subscription projection; Pricing-specific ProductPricingFacetV1 proposed in Product PR #3. Accepted compatible binding required."
+      "purpose": "Product-query v1 Pricing-specific ProductPricingFacetV1; validate the exact offer, unit and increment through the published owner target contract. Operational mode requires compatible provider."
     },
     {
       "capability": "Workflow",
